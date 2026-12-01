@@ -92,9 +92,9 @@ pacman -Syu
 
 You'll need below dependencies to build Nerva.  Run command for your target Windows version.
 
-Windows 64-bit (MSYS2 MINGW64):
+Windows 64-bit (MSYS2 UCRT64):
 ```bash
-pacman -S mingw-w64-x86_64-toolchain make mingw-w64-x86_64-cmake mingw-w64-x86_64-boost mingw-w64-x86_64-icu mingw-w64-x86_64-openssl mingw-w64-x86_64-zeromq mingw-w64-x86_64-libsodium mingw-w64-x86_64-hidapi mingw-w64-x86_64-unbound git
+pacman -S mingw-w64-ucrt-x86_64-toolchain make mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-icu mingw-w64-ucrt-x86_64-openssl mingw-w64-ucrt-x86_64-zeromq mingw-w64-ucrt-x86_64-libsodium mingw-w64-ucrt-x86_64-hidapi mingw-w64-ucrt-x86_64-unbound git
 ```
 
 Windows 32-bit (MSYS2 MINGW32):
