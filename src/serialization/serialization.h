@@ -201,8 +201,12 @@ inline bool do_serialize(Archive &ar, bool &v)
 
 /*! \macro PREPARE_CUSTOM_VECTOR_SERIALIZATION
  */
-#define PREPARE_CUSTOM_VECTOR_SERIALIZATION(size, vec)			\
-  ::serialization::detail::prepare_custom_vector_serialization(size, vec, typename Archive<W>::is_saving())
+#define PREPARE_CUSTOM_VECTOR_SERIALIZATION(size, vec, min_wire)	\
+  do \
+  { \
+    if (!::serialization::detail::prepare_custom_vector_serialization(size, vec, min_wire, ar)) \
+      return false; \
+  } while (0);
 
 /*! \macro PREPARE_CUSTOM_DEQUE_SERIALIZATION
  */
@@ -292,15 +296,19 @@ namespace serialization {
      *
      * prepares the vector /vec for serialization
      */
-    template <typename T>
-    void prepare_custom_vector_serialization(size_t size, std::vector<T>& vec, const boost::mpl::bool_<true>& /*is_saving*/)
+    template <typename T, template <bool> class A>
+    constexpr bool prepare_custom_vector_serialization(size_t, const std::vector<T>&, size_t, const A<true>&) noexcept
     {
+      return true;
     }
 
-    template <typename T>
-    void prepare_custom_vector_serialization(size_t size, std::vector<T>& vec, const boost::mpl::bool_<false>& /*is_saving*/)
+    template <typename T, template <bool> class A>
+    bool prepare_custom_vector_serialization(size_t size, std::vector<T>& vec, size_t min_wire, A<false>& ar)
     {
+      if (size && ar.remaining_bytes() / size < min_wire)
+        return false;
       vec.resize(size);
+      return true;
     }
 
     template <typename T>
