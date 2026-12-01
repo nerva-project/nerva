@@ -190,7 +190,7 @@ jobs:
     # combine same-arch/different-platform slices.
     build-ios:
         name: ARMv8 iOS (xcframework)
-        runs-on: macos-14
+        runs-on: macos-latest
         timeout-minutes: 180
         env:
             DEVICE_HOST: aarch64-apple-ios
