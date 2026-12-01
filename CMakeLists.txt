@@ -1155,14 +1155,17 @@ if (MINGW)
     if (NOT DEPENDS)
         # MSYS2's boost_locale is built against ICU shared libs, so we must
         # link the DLL import libraries even in static builds
-        find_library(ICU_UC_LIBRARY NAMES icuuc PATHS ${MSYS2_FOLDER}/mingw64/lib NO_DEFAULT_PATH)
+        if (NOT MSYS2_ENV)
+            set(MSYS2_ENV mingw64)
+        endif ()
+        find_library(ICU_UC_LIBRARY NAMES icuuc PATHS ${MSYS2_FOLDER}/${MSYS2_ENV}/lib NO_DEFAULT_PATH)
         if (ICU_UC_LIBRARY AND STATIC)
             set(ICU_LIBRARIES
-                ${MSYS2_FOLDER}/mingw64/lib/libicuio.dll.a
-                ${MSYS2_FOLDER}/mingw64/lib/libicuin.dll.a
-                ${MSYS2_FOLDER}/mingw64/lib/libicuuc.dll.a
-                ${MSYS2_FOLDER}/mingw64/lib/libicudt.dll.a
-                ${MSYS2_FOLDER}/mingw64/lib/libicutu.dll.a
+                ${MSYS2_FOLDER}/${MSYS2_ENV}/lib/libicuio.dll.a
+                ${MSYS2_FOLDER}/${MSYS2_ENV}/lib/libicuin.dll.a
+                ${MSYS2_FOLDER}/${MSYS2_ENV}/lib/libicuuc.dll.a
+                ${MSYS2_FOLDER}/${MSYS2_ENV}/lib/libicudt.dll.a
+                ${MSYS2_FOLDER}/${MSYS2_ENV}/lib/libicutu.dll.a
                 iconv)
         else ()
             set(ICU_LIBRARIES icuio icuin icuuc icudt icutu iconv)

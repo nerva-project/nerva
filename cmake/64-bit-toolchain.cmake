@@ -40,7 +40,12 @@ set (CMAKE_LINKER ld CACHE FILEPATH "" FORCE)
 #set (CMAKE_RANLIB ${GCC_PREFIX}-gcc-ranlib CACHE FILEPATH "" FORCE)
 set (CMAKE_RC_COMPILER windres)
 
-set (CMAKE_FIND_ROOT_PATH "${MSYS2_FOLDER}/mingw64")
+if (DEFINED ENV{MINGW_PREFIX})
+  get_filename_component(MSYS2_ENV "$ENV{MINGW_PREFIX}" NAME)
+else()
+  set (MSYS2_ENV mingw64)
+endif()
+set (CMAKE_FIND_ROOT_PATH "${MSYS2_FOLDER}/${MSYS2_ENV}")
 
 # Ensure cmake doesn't find things in the wrong places
 set (CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER) # Find programs on host
