@@ -42,7 +42,7 @@ ifeq ($(USE_SINGLE_BUILDDIR),)
 else
   builddir := build
   topdir   := ../..
-  deldirs  := $(builddir)/debug $(builddir)/release $(builddir)/fuzz
+  deldirs  := $(builddir)/debug $(builddir)/release
 endif
 
 all: release-all

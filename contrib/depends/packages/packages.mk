@@ -16,10 +16,6 @@ freebsd_packages = ncurses readline protobuf libusb
 linux_packages = eudev ncurses readline $(hardware_packages)
 linux_native_packages = $(hardware_native_packages)
 
-ifeq ($(build_tests),ON)
-packages += gtest
-endif
-
 mingw32_packages = $(hardware_packages)
 mingw32_native_packages = $(hardware_native_packages)
 
