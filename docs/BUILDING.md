@@ -23,14 +23,12 @@ We will compile using CMake build system. When using `make` to compile, executab
 
 ### Dependencies
 
-The following table summarizes the tools and libraries required to build. A
-few of the libraries are also included in this repository (marked as
-"Vendored"). By default, the build uses the library installed on the system
-and ignores the vendored sources. However, if no library is found installed on
-the system, then the vendored source will be built and used. The vendored
-sources are also used for statically-linked builds because distribution
-packages often include only shared library binaries (`.so`) but not static
-library archives (`.a`).
+The following table summarizes the tools and libraries required to build. The
+build uses the libraries installed on the system. Statically-linked builds
+(`make release-static`) need their static archives (`.a`), which not every
+distribution package includes; the extra libraries a static libunbound needs are
+taken from pkg-config. For portable release binaries, use the
+[depends](#cross-compiling) system, which builds every library itself.
 
 | Dep         | Min. version  | Vendored | Debian/Ubuntu pkg    | Arch pkg     | Void pkg              | Fedora pkg          | Optional | Purpose         |
 |-------------|---------------|----------|----------------------|--------------|-----------------------|---------------------|----------|-----------------|
