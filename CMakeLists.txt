@@ -386,7 +386,6 @@ if (NOT MANUAL_SUBMODULES)
         message(STATUS "Checking submodules")
         check_submodule(external/miniupnp)
         check_submodule(external/rapidjson)
-        check_submodule(external/unbound)
     endif ()
 endif ()
 
