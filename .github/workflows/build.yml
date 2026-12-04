@@ -1,4 +1,4 @@
-# Copyright (c) 2018-2024, The Nerva Project
+# Copyright (c) 2018-2026, The Nerva Project
 # Copyright (c) 2014-2024, The Monero Project
 #
 # All rights reserved.
@@ -162,8 +162,8 @@ jobs:
                         ccache-${{ runner.os }}-build-
             -   name: Install dependencies
                 run: |
-                    HOMEBREW_NO_AUTO_UPDATE=1 brew install boost hidapi zmq libpgm miniupnpc ldns expat unbound libunwind-headers protobuf@21 ccache
-                    brew link protobuf@21 boost
+                    HOMEBREW_NO_AUTO_UPDATE=1 brew install boost hidapi zmq libpgm miniupnpc ldns expat unbound libunwind-headers ccache
+                    brew link boost
             -   uses: ./.github/actions/set-make-job-count
             -   name: Build
                 run: |
