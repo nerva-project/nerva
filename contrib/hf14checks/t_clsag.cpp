@@ -112,6 +112,21 @@ static void clsag_battery()
   sig = proveRctCLSAGSimple(message, pubs, insk, t2, Cout, idx, hw::get_device("default"));
   CHECK_TRUE(verRctCLSAGSimple(message, sig, pubs, Cout));
 
+  // A valid signature must remain bound to its verification inputs.
+  key other_message = message;
+  other_message[0] ^= 1;
+  CHECK_FALSE(verRctCLSAGSimple(other_message, sig, pubs, Cout));
+
+  const key other_commitment = addKeys(Cout, scalarmultBase(skGen()));
+  CHECK_FALSE(verRctCLSAGSimple(message, sig, pubs, other_commitment));
+
+  // Reordering the same ring members must invalidate the signature.
+  ctkeyV reordered = pubs;
+  std::swap(reordered[0], reordered[1]);
+  CHECK_FALSE(verRctCLSAGSimple(message, sig, reordered, Cout));
+
+  CHECK_TRUE(verRctCLSAGSimple(message, sig, pubs, Cout));
+
   // empty s
   auto sbackup = sig.s;
   sig.s.clear();
