@@ -16,6 +16,8 @@
 #include "serialization/json_object.h"
 #include "rapidjson/stringbuffer.h"
 #include "rapidjson/writer.h"
+#include "p2p/p2p_protocol_defs.h"
+#include "storages/portable_storage_template_helper.h"
 
 // The wire encoding of a signature: base + prunable, exactly the fields the
 // network serializes (message and mixRing are reconstructed by the daemon).
@@ -166,6 +168,45 @@ static void type7_is_smaller_than_type5()
   CHECK_TRUE(b7.size() < b5.size());
 }
 
+// Exercise the existing portable-storage encoding of handshake node data.
+static void p2p_node_data_serialization()
+{
+  nodetool::basic_node_data original{};
+  original.network_id.data[0] = 0x42;
+  original.peer_id = 123;
+  original.local_time = 456;
+  original.my_port = 17565;
+  original.rpc_port = 17566;
+  original.version = "0.4.1.0";
+
+  std::string blob;
+  const bool stored = epee::serialization::store_t_to_binary(original, blob);
+  CHECK_TRUE(stored && !blob.empty());
+  if (!stored || blob.empty())
+    return;
+
+  nodetool::basic_node_data decoded{};
+  CHECK_TRUE(epee::serialization::load_t_from_binary(decoded, blob));
+  CHECK_TRUE(decoded.network_id == original.network_id);
+  CHECK_TRUE(decoded.peer_id == original.peer_id);
+  CHECK_TRUE(decoded.local_time == original.local_time);
+  CHECK_TRUE(decoded.my_port == original.my_port);
+  CHECK_TRUE(decoded.rpc_port == original.rpc_port);
+  CHECK_TRUE(decoded.version == original.version);
+
+  // Invalid or incomplete binary input must not decode as node data.
+  std::string bad_header = blob;
+  bad_header[0] ^= 1;
+  nodetool::basic_node_data rejected{};
+  CHECK_FALSE(epee::serialization::load_t_from_binary(rejected, bad_header));
+  CHECK_FALSE(epee::serialization::load_t_from_binary(rejected, std::string{}));
+  CHECK_FALSE(epee::serialization::load_t_from_binary(rejected, blob.substr(0, blob.size() - 1)));
+
+  // A later valid decode must still succeed.
+  CHECK_TRUE(epee::serialization::load_t_from_binary(decoded, blob));
+  CHECK_TRUE(decoded.peer_id == original.peer_id);
+}
+
 int main()
 {
   RUN(type5_stays_5);
@@ -173,5 +214,6 @@ int main()
   RUN(type7_is_bp_plus);
   RUN(type_byte_is_load_bearing);
   RUN(type7_is_smaller_than_type5);
+  RUN(p2p_node_data_serialization);
   return check_summary("t_serialization");
 }
