@@ -1,0 +1,51 @@
+name: security/input-checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/common/varint.h'
+      - 'contrib/epee/include/span.h'
+      - 'contrib/security_checks/**'
+      - '.github/workflows/security-checks.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'src/common/varint.h'
+      - 'contrib/epee/include/span.h'
+      - 'contrib/security_checks/**'
+      - '.github/workflows/security-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  input-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Deterministic input regression checks
+        run: |
+          g++ -std=c++14 -Wall -Wextra -Werror -pedantic -O2 \
+            -Isrc -Icontrib/epee/include contrib/security_checks/t_input_checks.cpp -o input-checks
+          ./input-checks
+      - name: AddressSanitizer and UndefinedBehaviorSanitizer
+        env:
+          ASAN_OPTIONS: halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: |
+          clang++ -std=c++14 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -Isrc -Icontrib/epee/include contrib/security_checks/t_input_checks.cpp -o input-checks-sanitized
+          ./input-checks-sanitized
+      - name: Bounded coverage-guided fuzzing
+        env:
+          ASAN_OPTIONS: halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: |
+          clang++ -std=c++14 -O1 -g -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer \
+            -Isrc -Icontrib/epee/include contrib/security_checks/fuzz_input.cpp -o fuzz-input
+          mkdir -p fuzz-corpus
+          ./fuzz-input fuzz-corpus -max_total_time=30 -max_len=256 -timeout=5 -rss_limit_mb=512
