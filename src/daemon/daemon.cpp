@@ -109,6 +109,9 @@ t_daemon::t_daemon(
   zmq_rpc_bind_address = command_line::get_arg(vm, daemon_args::arg_zmq_rpc_bind_ip);
   zmq_rpc_disabled = !command_line::get_arg(vm, daemon_args::arg_zmq_rpc_enabled) || command_line::get_arg(vm, daemon_args::arg_zmq_rpc_disabled);
   zmq_rpc_confirm_external_bind = command_line::get_arg(vm, daemon_args::arg_zmq_rpc_confirm_external_bind);
+  if (zmq_rpc_disabled && zmq_rpc_confirm_external_bind)
+    MWARNING("--" << daemon_args::arg_zmq_rpc_confirm_external_bind.name
+        << " has no effect while the ZMQ RPC server is disabled");
   if (zmq_rpc_disabled && (!command_line::is_arg_defaulted(vm, daemon_args::arg_zmq_rpc_bind_ip) || !command_line::is_arg_defaulted(vm, daemon_args::arg_zmq_rpc_bind_port)))
     MWARNING("The ZMQ RPC server is disabled by default: --" << daemon_args::arg_zmq_rpc_bind_ip.name << " and --"
         << daemon_args::arg_zmq_rpc_bind_port.name << " have no effect without --" << daemon_args::arg_zmq_rpc_enabled.name);
@@ -204,6 +207,10 @@ bool t_daemon::run(bool interactive)
 
         return false;
       }
+
+      if (zmq_wildcard || !zmq_ip.is_loopback())
+        MWARNING("ZMQ RPC is bound to a non-loopback address and has no authentication or restricted mode. "
+            "Restrict access to trusted clients at the network boundary.");
 
       MINFO("Starting ZMQ server...");
       zmq_server.run();
