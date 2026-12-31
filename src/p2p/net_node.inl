@@ -2620,21 +2620,44 @@ namespace nodetool
     return true;
   }
 
+  // Peer counts are stored as uint32_t; -1 is the documented default sentinel.
+  inline constexpr bool valid_configured_peer_limit(int64_t limit)
+  {
+    return limit >= -1 && limit <= std::numeric_limits<uint32_t>::max();
+  }
+
+  static_assert(valid_configured_peer_limit(-1), "default peer limit");
+  static_assert(valid_configured_peer_limit(0), "zero peer limit");
+  static_assert(valid_configured_peer_limit(std::numeric_limits<uint32_t>::max()), "largest peer limit");
+  static_assert(!valid_configured_peer_limit(-2), "invalid negative peer limit");
+  static_assert(!valid_configured_peer_limit(int64_t{std::numeric_limits<uint32_t>::max()} + 1), "unrepresentable peer limit");
+
   template<class t_payload_net_handler>
   bool node_server<t_payload_net_handler>::set_max_out_peers(network_zone& zone, int64_t max)
   {
+    if (!valid_configured_peer_limit(max))
+    {
+      MERROR("Outgoing peer limit must be -1 or a non-negative 32-bit count");
+      return false;
+    }
     if(max == -1) {
       zone.m_config.m_net_config.max_out_connection_count = P2P_DEFAULT_CONNECTIONS_COUNT;
       return true;
     }
-    zone.m_config.m_net_config.max_out_connection_count = max;
+    zone.m_config.m_net_config.max_out_connection_count = static_cast<uint32_t>(max);
     return true;
   }
 
   template<class t_payload_net_handler>
   bool node_server<t_payload_net_handler>::set_max_in_peers(network_zone& zone, int64_t max)
   {
-    zone.m_config.m_net_config.max_in_connection_count = max;
+    if (!valid_configured_peer_limit(max))
+    {
+      MERROR("Incoming peer limit must be -1 or a non-negative 32-bit count");
+      return false;
+    }
+    zone.m_config.m_net_config.max_in_connection_count =
+        max == -1 ? std::numeric_limits<uint32_t>::max() : static_cast<uint32_t>(max);
     return true;
   }
 
