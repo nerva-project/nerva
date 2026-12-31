@@ -644,20 +644,6 @@ namespace cryptonote
   //-----------------------------------------------------------------------------------------------------
   bool miner::start(const account_public_address& adr, size_t threads_count, bool do_background, bool ignore_battery)
   {
-    m_block_reward = 0;
-    m_mine_address = adr;
-    m_threads_total = static_cast<uint32_t>(threads_count);
-    if (threads_count == 0)
-    {
-      m_threads_autodetect.clear();
-#ifdef __ANDROID__
-      m_threads_total = 1;
-#else
-      m_threads_autodetect.push_back({epee::misc_utils::get_ns_count(), m_total_hashes});
-      m_threads_total = 1;
-#endif
-    }
-    m_starter_nonce = crypto::rand<uint32_t>();
     CRITICAL_REGION_LOCAL(m_threads_lock);
     if(is_mining())
     {
@@ -670,6 +656,21 @@ namespace cryptonote
       LOG_ERROR("Unable to start miner because there are active mining threads");
       return false;
     }
+
+    m_block_reward = 0;
+    m_mine_address = adr;
+    m_threads_total = static_cast<uint32_t>(threads_count);
+    m_threads_autodetect.clear();
+    if (threads_count == 0)
+    {
+#ifdef __ANDROID__
+      m_threads_total = 1;
+#else
+      m_threads_autodetect.push_back({epee::misc_utils::get_ns_count(), m_total_hashes});
+      m_threads_total = 1;
+#endif
+    }
+    m_starter_nonce = crypto::rand<uint32_t>();
 
     request_block_template();//lets update block template
 

@@ -144,7 +144,7 @@ namespace cryptonote
     uint64_t m_diffic;
     uint64_t m_height;
     std::atomic<uint32_t> m_thread_index;
-    volatile uint32_t m_threads_total;
+    std::atomic<uint32_t> m_threads_total;
     std::atomic<uint32_t> m_threads_active;
     // one user-facing warning per mining session when the v13 scratchpad
     // ends up on slow pages, instead of a line per thread
