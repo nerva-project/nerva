@@ -60,6 +60,25 @@ env:
         ccache --set-config=compression=true
 
 jobs:
+    test-txpool-index:
+        strategy:
+            matrix:
+                os: [ubuntu-latest, macos-latest]
+        runs-on: ${{ matrix.os }}
+        permissions:
+            contents: read
+        steps:
+            -   uses: actions/checkout@v6
+            -   name: Transaction pool index checks
+                run: |
+                    c++ -std=c++14 -Wall -Wextra -Werror -pedantic -O2 -Isrc contrib/engineering_checks/t_txpool_index.cpp -o txpool-index-check
+                    ./txpool-index-check
+            -   name: Transaction pool index ASan and UBSan (Linux)
+                if: runner.os == 'Linux'
+                run: |
+                    c++ -std=c++14 -Wall -Wextra -Werror -pedantic -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc contrib/engineering_checks/t_txpool_index.cpp -o txpool-index-check-sanitized
+                    ./txpool-index-check-sanitized
+
     build-ubuntu:
         runs-on: ubuntu-latest
         env:

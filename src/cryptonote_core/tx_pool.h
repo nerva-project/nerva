@@ -36,6 +36,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <queue>
+#include "indexed_tx_set.h"
 #include <boost/serialization/version.hpp>
 #include <boost/utility.hpp>
 
@@ -56,26 +57,8 @@ namespace cryptonote
   /*                                                                      */
   /************************************************************************/
 
-  //! pair of <transaction fee, transaction hash> for organization
-  typedef std::pair<std::pair<double, std::time_t>, crypto::hash> tx_by_fee_and_receive_time_entry;
-
-  class txCompare
-  {
-  public:
-    bool operator()(const tx_by_fee_and_receive_time_entry& a, const tx_by_fee_and_receive_time_entry& b) const
-    {
-      // sort by greatest first, not least
-      if (a.first.first > b.first.first) return true;
-      else if (a.first.first < b.first.first) return false;
-      else if (a.first.second < b.first.second) return true;
-      else if (a.first.second > b.first.second) return false;
-      else if (a.second != b.second) return true;
-      else return false;
-    }
-  };
-
-  //! container for sorting transactions by fee per unit size
-  typedef std::set<tx_by_fee_and_receive_time_entry, txCompare> sorted_tx_container;
+  //! Container for sorting transactions by fee per unit weight and looking up IDs.
+  using sorted_tx_container = indexed_tx_set<crypto::hash>;
 
   /**
    * @brief Transaction pool, handles transactions which are not part of a block
