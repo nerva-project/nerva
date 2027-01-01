@@ -1,0 +1,52 @@
+name: Levin buffer checks
+
+on:
+  pull_request:
+    paths:
+      - 'contrib/security_checks/levin_buffer_checks.cpp'
+      - 'contrib/epee/include/net/buffer.h'
+      - 'contrib/epee/include/span.h'
+      - 'contrib/epee/include/misc_log_ex.h'
+      - 'contrib/epee/src/buffer.cpp'
+      - 'external/easylogging++/**'
+      - '.github/workflows/levin-buffer-checks.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'contrib/security_checks/levin_buffer_checks.cpp'
+      - 'contrib/epee/include/net/buffer.h'
+      - 'contrib/epee/include/span.h'
+      - 'contrib/epee/include/misc_log_ex.h'
+      - 'contrib/epee/src/buffer.cpp'
+      - 'external/easylogging++/**'
+      - '.github/workflows/levin-buffer-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-buffer-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Deterministic model checks with sanitizers
+        run: |
+          g++ -std=c++14 -O1 -g -pthread -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -Icontrib/epee/include -Iexternal/easylogging++ \
+            contrib/security_checks/levin_buffer_checks.cpp contrib/epee/src/buffer.cpp \
+            external/easylogging++/easylogging++.cc -o levin-buffer-checks
+          ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 ./levin-buffer-checks
+      - name: Bounded offline fuzz smoke test
+        run: |
+          clang++ -std=c++14 -O1 -g -pthread -DNERVA_LIBFUZZER \
+            -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer \
+            -Icontrib/epee/include -Iexternal/easylogging++ \
+            contrib/security_checks/levin_buffer_checks.cpp contrib/epee/src/buffer.cpp \
+            external/easylogging++/easylogging++.cc -o levin-buffer-fuzz
+          mkdir -p levin-corpus
+          ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
+            ./levin-buffer-fuzz levin-corpus -max_len=256 -max_total_time=30 -timeout=5 -rss_limit_mb=512
