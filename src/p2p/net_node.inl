@@ -2748,21 +2748,48 @@ namespace nodetool
     return true;
   }
 
+  // Group globally routed IPv6 peers by /64 for inbound connection accounting.
+  // Keep exact-host matching for other address classes and local networks.
+  template<class Bytes>
+  constexpr bool same_global_ipv6_peer_prefix(const Bytes& left, const Bytes& right)
+  {
+    // Global unicast: 2000::/3. Leave special-purpose address classes alone.
+    if ((left[0] & 0xe0) != 0x20 || (right[0] & 0xe0) != 0x20)
+      return false;
+    for (size_t i = 0; i < 8; ++i)
+      if (left[i] != right[i])
+        return false;
+    return true;
+  }
+
+  inline bool is_same_p2p_connection_limit_host(const epee::net_utils::network_address& left,
+      const epee::net_utils::network_address& right)
+  {
+    if (left.get_type_id() == epee::net_utils::ipv6_network_address::get_type_id() &&
+        right.get_type_id() == epee::net_utils::ipv6_network_address::get_type_id())
+    {
+      const auto left_bytes = left.as<const epee::net_utils::ipv6_network_address>().ip().to_bytes();
+      const auto right_bytes = right.as<const epee::net_utils::ipv6_network_address>().ip().to_bytes();
+      if (same_global_ipv6_peer_prefix(left_bytes, right_bytes))
+        return true;
+    }
+    return left.is_same_host(right);
+  }
+
   template<class t_payload_net_handler>
   bool node_server<t_payload_net_handler>::has_too_many_connections(const epee::net_utils::network_address &address)
   {
     if (address.get_zone() != epee::net_utils::zone::public_)
       return false; // Unable to determine how many connections from host
 
-    // Testing networks allow several connections per host, so local multi-node
-    // testnets can peer. Mainnet allows one, so a single host cannot take
-    // several of a node's inbound slots.
+    // Testing networks allow several connections per host or public IPv6 prefix,
+    // so local multi-node testnets can peer. Mainnet allows one.
     const size_t max_connections = m_nettype == cryptonote::MAINNET ? 1 : 3;
     size_t count = 0;
 
     m_network_zones.at(epee::net_utils::zone::public_).m_net_server.get_config_object().foreach_connection([&](const p2p_connection_context& cntxt)
     {
-      if (cntxt.m_is_income && cntxt.m_remote_address.is_same_host(address)) {
+      if (cntxt.m_is_income && is_same_p2p_connection_limit_host(cntxt.m_remote_address, address)) {
         count++;
 
         if (count > max_connections) {
